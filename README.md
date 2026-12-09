@@ -1,154 +1,103 @@
 # MaxAuth
 
-MaxAuth is a proxy-first authentication and identity plugin for Minecraft networks running behind Velocity or BungeeCord.
+**Authentication for Minecraft networks — Java premium, cracked Java and Bedrock.**
 
-It protects cracked accounts with passwords, verifies premium Java players through the current connection, recognizes Bedrock players through Floodgate API proof, assigns stable backend UUIDs, and keeps unauthenticated players isolated from protected servers.
+MaxAuth protects player accounts on Velocity and BungeeCord networks. Cracked players register and log in with a password, premium Java players can log in automatically, and Bedrock players are supported through Geyser and Floodgate.
 
-MaxAuth is a modern successor to JPremium. Version 1.0 replaces the earlier MaxAuth BETA authentication model with explicit account types, connection-bound identity proof, signed proxy/backend state, and a separate migration tool.
+Install the same MaxAuth JAR on your proxy and backend servers. Players stay protected during registration and login, then continue to the server you have configured.
+
+Developed by [DjDevs.eu](https://djdevs.eu/).
 
 ## Download and documentation
 
-- [Download MaxAuth on SpigotMC](https://www.spigotmc.org/resources/135024/)
+- **[Download MaxAuth on SpigotMC](https://www.spigotmc.org/resources/135024/)**
 - [English wiki](https://github.com/djnejk/MaxAuth_public/wiki/01-%7C-MaxAuth-Wiki)
 - [Česká wiki](https://github.com/djnejk/MaxAuth_public/wiki/CZ_01-%7C-MaxAuth-Wiki)
 - [Data Migration](https://github.com/djnejk/MaxAuth_public/wiki/02-%7C-Data-Migration)
-- [Issues and feature requests](https://github.com/djnejk/MaxAuth_public/issues)
+- [Account recovery guide](https://github.com/djnejk/MaxAuth_public/wiki/Authentication-Recovery)
+- [Public API for developers](https://github.com/djnejk/MaxAuth_public/wiki/03-%7C-MaxAuth-API) · [API SDK downloads](https://github.com/djnejk/MaxAuth_public/tree/main/API%20SDK)
+- [Bug reports and feature requests](https://github.com/djnejk/MaxAuth_public/issues)
 
-## Architecture
+## What's new in 1.2.0?
 
-The same MaxAuth JAR is installed in two places:
+This release brings together the improvements since **1.1.8**:
 
-- **Proxy:** owns account detection, authentication, storage, sessions, routing, commands, e-mail recovery, 2FA, and audit logging.
-- **Backend:** validates signed proxy state, protects unauthenticated players, renders captcha maps, and applies the configured authentication environment.
+- Reworked Bedrock/Floodgate login and improved support for linked Java/Bedrock accounts, including different Xbox and Java names.
+- Linked players can use their existing account and keep its server UUID in REAL, OFFLINE and FIXED modes. Existing duplicate accounts can be reviewed and resolved by an administrator.
+- Built-in PlaceholderAPI placeholders and LuckPerms contexts to distinguish account types and login status.
+- A public API and separate **API SDK 1.0.1** for other plugin developers.
+- Clearer errors with reference IDs and tools to help administrators resolve account conflicts.
+- Original backend ban/kick messages are preserved, with improved fallback handling.
+- Paper **26.4** compatibility, including build 53-alpha.
 
-Every backend that accepts players through the network should run MaxAuth. The proxy and all backends must use the same private `accessToken`, unless the documented forwarding setup explicitly disables only the handshake-token check. Signed MaxAuth state messages remain mandatory.
+See the wiki for [updating instructions](https://github.com/djnejk/MaxAuth_public/wiki/01-%7C-MaxAuth-Wiki#updating-to-120) and the [placeholder reference](https://github.com/djnejk/MaxAuth_public/wiki/01-%7C-MaxAuth-Wiki#placeholderapi-and-luckperms).
 
-## Security model
+## Features
 
-- A nickname lookup or client-supplied UUID never authenticates a premium player.
-- Premium Java access requires a matching Mojang online-mode proof from the current connection.
-- Floodgate access requires connection-specific Floodgate API proof; nickname prefixes and UUID shapes are not trusted.
-- Existing accounts always follow their persisted type before any new-account discovery is attempted.
-- Stable backend UUIDs are stored separately from Mojang and Floodgate identities.
-- Zero, malformed, conflicting, expired, unsigned, replayed, or wrong-player identity state fails closed.
-- A Mojang-owned nickname used by a cracked launcher is rejected with a MaxAuth explanation instead of Minecraft's generic session error. An administrator can intentionally authorize one cracked-name registration with `/maxauth allowcrackedname <nickname>`.
-- Unauthenticated players can reach only configured limbo servers.
+- Password registration and login, automatic premium login, and Geyser/Floodgate support.
+- Linked Java/Bedrock access to the same account, with a stable server UUID.
+- Argon2id and bcrypt passwords, compatible legacy password formats and password upgrades after login.
+- Saved login sessions, `/premium` and `/cracked` account settings.
+- Email password recovery and authenticator-app two-factor authentication.
+- Captcha maps with case-insensitive code entry and a locked map slot.
+- Login spawn, movement and optional head-rotation restrictions.
+- Player and TAB visibility settings in both directions, plus optional join/leave message suppression.
+- Protection from damage and hunger during login and registration.
+- Optional authentication game mode, displayed hearts, time, weather and empty inventory, with the original settings/items restored after login.
+- Multiple login and destination servers, fallbacks and a player-controlled last-server preference.
+- PlaceholderAPI placeholders and LuckPerms contexts.
+- Public API, administrator tools, support references and optional Discord audit reports.
+- SQLite, MySQL, MariaDB and PostgreSQL storage.
+- Automatic additions of missing configuration and message settings.
 
-Read [Authentication Flow](https://github.com/djnejk/MaxAuth_public/wiki/Authentication-Flow) for the complete decision process.
+## PlaceholderAPI and LuckPerms
 
-## Main features
+Install PlaceholderAPI on the backend and restart. MaxAuth registers its own expansion; no eCloud download is needed.
 
-- Velocity and BungeeCord proxy support.
-- Paper, Purpur, Spigot, and Folia backend support.
-- Premium Java, cracked Java, Floodgate, and linked Bedrock/Java accounts.
-- Password registration and login with Argon2id, bcrypt, PBKDF2, and compatible legacy verification hashes.
-- Automatic password rehash after a successful login.
-- Manual and automatic sessions with address-rate limits.
-- E-mail password recovery with SMTP diagnostics and HTML templates.
-- TOTP two-factor authentication.
-- Captcha maps with case-insensitive code entry.
-- Global and player-controlled last-server redirection.
-- Safe `/premium` and `/cracked` conversion flows.
-- Risky-command confirmation with clickable `/confirm` messages.
-- Configurable limbo/main fallbacks and clean handling when every target is unavailable.
-- Signed, expiring, replay-protected proxy/backend state.
-- Trusted proxy IP/CIDR restrictions and access-token rotation.
-- Discord audit webhooks, protected accounts, storage audits, and UUID repair tooling.
-- Automatic configuration/message key updates.
-- Runtime dependency downloading with SHA-256 verification and storage-driver selection.
+```text
+%maxauth_account_type%
+%maxauth_is_premium%
+%maxauth_is_mojang%
+%maxauth_is_bedrock%
+%maxauth_is_authenticated%
+```
 
-## Requirements
+`is_premium` describes the account's Mojang identity, including linked accounts. `is_mojang` identifies a currently authenticated Java connection verified by Mojang. A linked Bedrock player can therefore be premium while `is_mojang` is false.
 
-- Java 17 or newer.
-- Velocity 3.x or official BungeeCord.
-- Paper, Purpur, Spigot, or Folia backend servers.
-- SQLite, MySQL, MariaDB, or PostgreSQL.
-- Outbound HTTPS on the first configured start so runtime libraries can be downloaded and verified.
-- Floodgate on the proxy when Bedrock support is enabled.
+LuckPerms can use the same information for conditional permissions on backends and both proxy platforms. See the [complete guide](https://github.com/djnejk/MaxAuth_public/wiki/01-%7C-MaxAuth-Wiki#placeholderapi-and-luckperms) for all placeholders, contexts and examples.
 
-Official BungeeCord 1.21 build 2104 is the release-tested baseline. Waterfall is not currently release-validated. BungeeGuard 1.4.0 or newer is supported when installed on both the proxy and backend.
-
-## Quick installation
+## Installation
 
 1. Download MaxAuth from [SpigotMC](https://www.spigotmc.org/resources/135024/).
-2. Put the same JAR into the proxy plugin directory and every protected backend plugin directory.
-3. Start every node once to generate its files and runtime-library cache.
-4. Generate a private random `accessToken` of at least 32 UTF-8 bytes and configure the same value everywhere.
-5. Configure `limboServerNames`, `mainServerNames`, storage, and optional Floodgate support on the proxy.
-6. Configure forwarding, firewall rules, and `trustedProxyIps` as appropriate for the network.
-7. Restart the complete network and test cracked, premium, and—when enabled—Bedrock logins before opening it to players.
+2. Put the **same JAR** in the proxy's plugin folder and every protected backend's plugin folder.
+3. Start the servers once to generate the configuration, then stop them for setup.
+4. Configure storage, login servers and destination servers on the proxy. Use the same private `accessToken` on the proxy and backends.
+5. Configure proxy forwarding and keep backend ports accessible only to your proxy.
+6. Enable optional features such as Floodgate, captcha, recovery email or two-factor authentication as needed.
+7. Restart and test your account types before opening the network to players.
 
-MaxAuth deliberately stops an unsafe or incomplete installation instead of letting players through without authentication protection.
+Follow the [English](https://github.com/djnejk/MaxAuth_public/wiki/01-%7C-MaxAuth-Wiki) or [Czech](https://github.com/djnejk/MaxAuth_public/wiki/CZ_01-%7C-MaxAuth-Wiki) wiki for platform-specific setup and configuration examples.
 
-### Velocity
+## Compatibility
 
-Use Velocity modern forwarding and configure the forwarding secret normally. Backend servers must not be publicly reachable. MaxAuth detects modern forwarding and does not install an unnecessary legacy handshake listener.
+- **Proxies:** Velocity and official BungeeCord. Use a proxy build that supports your Minecraft version.
+- **Backends:** Paper, Purpur and Spigot. Paper 26.4 build 53-alpha is included in the compatibility checks for this release.
+- **Java:** MaxAuth requires Java 17 or newer; your server or proxy may require a newer Java version.
+- **Bedrock:** Geyser and Floodgate 2 on the proxy. Verified Floodgate account linking is supported.
+- **Optional plugins:** PlaceholderAPI, LuckPerms, BungeeGuard 1.4.0+ and ProtocolLib where applicable. On Paper 26.4, use a compatible PlaceholderAPI release; testing used 2.12.3.
+- **First startup:** internet access is needed to download required libraries.
 
-### BungeeCord
+Waterfall and Folia have not been validated for this release.
 
-Set the following values in BungeeCord `config.yml`:
+## Updating and migration
 
-```yml
-online_mode: false
-ip_forward: true
-```
+**From MaxAuth 1.1.8:** back up your files, database and player data, stop the network, and replace MaxAuth on the proxy and every backend with version 1.2.0. Existing configuration and messages are kept; missing settings are added automatically. No database conversion is required.
 
-MaxAuth chooses online or offline verification for each connection. A globally online BungeeCord cannot admit both cracked and verified identities correctly, so MaxAuth refuses unsafe global settings. Backends must use offline mode with Bungee forwarding and must accept traffic only from the proxy.
+**From MaxAuth BETA 0.9.x or JPremium:** use the separate **MaxAuth Migration Tool** first. Follow [Data Migration](https://github.com/djnejk/MaxAuth_public/wiki/02-%7C-Data-Migration). After completing and verifying migration, leave `storageTableName: ''` empty in the new configuration.
 
-Without BungeeGuard, use the same MaxAuth `accessToken` everywhere. With BungeeGuard 1.4.0 or newer installed on both sides, BungeeGuard owns handshake admission while MaxAuth continues to sign its own backend-state channel. Sensitive MaxAuth command arguments are redacted from Bungee's command log.
+**Separate Java/Bedrock accounts:** updating does not automatically merge or delete them. Use the [recovery guide](https://github.com/djnejk/MaxAuth_public/wiki/Authentication-Recovery) to review the conflict and select the account to keep. Inventories, ranks, homes and progress belonging to a discarded account are not transferred automatically.
 
-## Minimal proxy configuration
-
-```yml
-storageType: MYSQL
-storageTablePrefix: 'maxauth_'
-storageTableName: ''
-
-accessToken: 'replace-with-a-private-random-token-of-at-least-32-bytes'
-
-limboServerNames: [limbo]
-mainServerNames: [lobby]
-
-uniqueIdsType: REAL
-registerPremiumUsers: true
-premiumNamePolicy: REQUIRE_ONLINE_PROOF
-
-floodgateSupport:
-  enabled: false
-```
-
-## Minimal backend configuration
-
-```yml
-accessToken: 'replace-with-the-exact-same-private-token'
-previousAccessToken: ''
-accessTokenDisabled: false
-trustedProxyIps: ['127.0.0.1']
-
-restrictedMovement: true
-restrictedInteractions: true
-stateMessageTimeoutSeconds: 10
-```
-
-The generated files contain comments for every setting. The full reference is maintained in the [English wiki](https://github.com/djnejk/MaxAuth_public/wiki/01-%7C-MaxAuth-Wiki).
-
-## Data migration
-
-The production plugin does not contain MaxAuth BETA or JPremium row importers. Conversion is handled by the separate **MaxAuth Migration Tool** described in [Data Migration](https://github.com/djnejk/MaxAuth_public/wiki/02-%7C-Data-Migration).
-
-Run migration only while the network is closed, keep a restorable backup, rehearse against staging first, and validate the result with `/maxauth authaudit`. The old `storageTableName` option is only a legacy-configuration detector. Any non-empty value blocks startup before the new storage opens; after verified migration it must be `storageTableName: ''`.
-
-Read [Authentication Recovery](https://github.com/djnejk/MaxAuth_public/wiki/Authentication-Recovery) before upgrading a production network.
-
-## Runtime libraries
-
-MaxAuth keeps downloaded dependencies in its plugin data directory under `libraries`. MaxAuth-managed artifacts are downloaded over HTTPS, checked against pinned SHA-256 hashes, and loaded before storage starts; BungeeCord resolves its descriptor-managed common libraries through the platform. Only the JDBC driver selected by `storageType` is loaded. Changing the storage type requires a proxy restart so the matching driver can be verified or downloaded.
-
-The plugin JAR does not need to be replaced when only a cached dependency is missing. Read [Runtime Libraries](https://github.com/djnejk/MaxAuth_public/wiki/Runtime-Libraries) for repositories, cache behavior, offline preparation, and troubleshooting.
-
-## Common commands
-
-Player commands include:
+## Common player commands
 
 ```text
 /register, /login, /confirm
@@ -160,23 +109,14 @@ Player commands include:
 /maxauth lastserver
 ```
 
-Administrative operations are available under `/maxauth` and `/mauth`, including configuration reload/checks, account inspection and mutation, session/password/e-mail/2FA management, storage audit, pending-claim recovery, UUID repair, cracked-name exceptions, SMTP testing, and backend spawn setup.
+Administrator commands are available under `/maxauth` and `/mauth`; see the wiki for their permissions and usage.
 
 ## Support
 
-Before reporting an authentication problem, include:
+Please [open an issue](https://github.com/djnejk/MaxAuth_public/issues) with your MaxAuth version, proxy/backend versions and relevant logs. Include the reference ID if the error displays one. Remove passwords, access tokens, database credentials and other private information before sharing files.
 
-- proxy type and exact build;
-- backend type and exact build;
-- Java version;
-- MaxAuth version on proxy and backend;
-- Geyser, Floodgate, and BungeeGuard versions when used;
-- storage type;
-- relevant startup and connection logs with secrets removed;
-- `/maxauth configcheck`, `/maxauth checkflow`, or `/maxauth authaudit` output when applicable.
+### Servers using MaxAuth
 
-Report bugs and feature requests through [MaxAuth_public issues](https://github.com/djnejk/MaxAuth_public/issues).
+**play.aestros.cz**
 
-## Author
-
-MaxAuth is developed by [DjDevs.eu](https://djdevs.eu/).
+[View server status](https://mcapi.us/server/image?ip=play.aestros.cz&theme=light)
